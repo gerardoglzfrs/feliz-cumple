@@ -8,9 +8,12 @@ import {
   watch,
 } from 'vue'
 
+import { dragPath } from './utils/wordSelection.js'
+
 import CoralineCompanion from './components/CoralineCompanion.vue'
 import MemoriesCarousel from './components/MemoriesCarousel.vue'
 import BirthdayCake from './components/BirthdayCake.vue'
+import BirthdayAudio from './components/BirthdayAudio.vue'
 import ExpandableMedia from './components/ExpandableMedia.vue'
 
 const SIZE = 14
@@ -26,8 +29,6 @@ const words = [
   'OJITOS',
   'CUCHURRUMINA',
 ]
-
-const isDevelopment = import.meta.env.DEV
 
 async function previewSurprise() {
   cancelSelection()
@@ -176,19 +177,12 @@ function getPath(start, end) {
   )
 }
 
-function indexAtPosition(event) {
-  const rect = gridElement.value.getBoundingClientRect()
-  const x = event.clientX - rect.left
-  const y = event.clientY - rect.top
-
-  if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) {
-    return null
-  }
-
-  const col = Math.floor((x / rect.width) * SIZE)
-  const row = Math.floor((y / rect.height) * SIZE)
-
-  return row * SIZE + col
+function selectionAtPosition(event) {
+  const grid = gridElement.value
+  const rect = grid.getBoundingClientRect()
+  const col = (event.clientX - rect.left - grid.clientLeft) / grid.clientWidth * SIZE - 0.5
+  const row = (event.clientY - rect.top - grid.clientTop) / grid.clientHeight * SIZE - 0.5
+  return dragPath(startIndex, row, col, SIZE)
 }
 
 function startSelection(event) {
@@ -216,8 +210,8 @@ function startSelection(event) {
 function moveSelection(event) {
   if (event.pointerId !== pointerId || startIndex === null) return
 
-  const end = indexAtPosition(event)
-  selection.value = end === null ? [] : getPath(startIndex, end)
+  event.preventDefault()
+  selection.value = selectionAtPosition(event)
 }
 
 function cancelSelection() {
@@ -260,8 +254,7 @@ function checkSelection(path) {
 function finishSelection(event) {
   if (event.pointerId !== pointerId || startIndex === null) return
 
-  const end = indexAtPosition(event)
-  const path = end === null ? [] : getPath(startIndex, end)
+  const path = selectionAtPosition(event)
 
   cancelSelection()
   checkSelection(path)
@@ -394,7 +387,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="birthday-page">
+  <main class="birthday-page" :class="{ 'is-surprise': stage === 'surprise' }">
     <section
       v-if="stage !== 'surprise'"
       ref="experienceElement"
@@ -543,7 +536,7 @@ onBeforeUnmount(() => {
 
     <section
       v-else
-      class="glass-card birthday-surprise"
+      class="birthday-surprise"
       aria-label="Tu sorpresa de cumpleaños"
     >
       <h1 ref="surpriseHeading" tabindex="-1">
@@ -568,11 +561,7 @@ onBeforeUnmount(() => {
         <ExpandableMedia label="recuerdos" v-slot="{ open, expanded }">
           <MemoriesCarousel :expanded="expanded" @expand="open" />
         </ExpandableMedia>
-        <p class="memories-description">
-          Mira, mor, puse las fotos que nos representan y coloqué fotos
-          que a mí me han gustado. Sé que aún faltan demasiadas,
-          pero todas tienen un significado para mí.
-        </p>
+        <BirthdayAudio />
       </div>
     </section>
 
@@ -627,11 +616,11 @@ onBeforeUnmount(() => {
     </Teleport>
   </main>
   <button
-  v-if="isDevelopment && stage === 'playing'"
+  v-if="stage === 'playing'"
   type="button"
   class="preview-surprise-button"
   @click="previewSurprise"
 >
-  Probar sorpresa
+  Entrar a la sorpresa
 </button>
 </template>

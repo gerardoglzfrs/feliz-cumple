@@ -913,11 +913,22 @@ progress::-moz-progress-bar {
   outline-offset: 3px;
 }
 
-.memories-description {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: #e7dcef;
-  font-size: 0.95rem;
-  line-height: 1.7;
-  text-align: center;
+
+
+/* Un fondo del tamaño de la pantalla, incluso cuando la sorpresa es larga. */
+.birthday-page.is-surprise {
+  --surprise-background: url('/images/jardin1.png');
+  isolation: isolate;
+  background: transparent;
+}
+.birthday-page.is-surprise::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(#100b2c10, #100b2c30), var(--surprise-background) center / cover no-repeat;
+}
+@media (max-width: 900px) {
+  .birthday-page.is-surprise { --surprise-background: url('/images/jardin2.png'); }
 }
