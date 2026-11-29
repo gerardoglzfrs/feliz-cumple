@@ -16,6 +16,8 @@ import BirthdayCake from './components/BirthdayCake.vue'
 import BirthdayAudio from './components/BirthdayAudio.vue'
 import ExpandableMedia from './components/ExpandableMedia.vue'
 
+const buildVersion = __BUILD_VERSION__
+
 const SIZE = 14
 const CHARACTER_VIDEO = '/video/video1.mp4'
 
@@ -505,7 +507,6 @@ onBeforeUnmount(() => {
                   para abrir la puerta.
                 </p>
 
-                <p v-else>La magia está despertando…</p>
               </div>
             </div>
           </aside>
@@ -605,7 +606,7 @@ onBeforeUnmount(() => {
           <p id="portal-message" class="portal-message" role="status">
             {{
               stage === 'summoning'
-                ? 'La magia está despertando…'
+                ? ''
                 : stage === 'opening'
                   ? 'Tu sorpresa te espera…'
                   : 'Toca la puerta para descubrir tu sorpresa'
@@ -615,6 +616,7 @@ onBeforeUnmount(() => {
       </div>
     </Teleport>
   </main>
+  <span class="build-version" aria-label="Versión del despliegue" title="Versión generada al compilar (hora de México)">v{{ buildVersion }}</span>
   <button
   v-if="stage === 'playing'"
   type="button"
