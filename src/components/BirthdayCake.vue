@@ -297,8 +297,6 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="birthday-cake" aria-label="Pide un deseo">
-    <p class="cake-subtitle">✦ Con cariño, tu pequeño dino ✦</p>
-
     <div class="cake-stage">
       <svg
         class="cake-art"
@@ -1123,4 +1121,12 @@ onBeforeUnmount(() => {
   100% { opacity: 0; transform: translate3d(calc(-50% + var(--drift)), var(--balloon-end), 0) rotate(-5deg); }
 }
 @media (prefers-reduced-motion: reduce) { .heart-balloons { display: none; } }
+</style>
+
+<style scoped>
+.cake-subtitle {
+  position: relative;
+  color: #ffe29b;
+  text-shadow: 0 2px 3px #09051c, 0 3px 10px #09051ce6;
+}
 </style>

@@ -569,13 +569,19 @@ onBeforeUnmount(() => {
       class="birthday-surprise"
       aria-label="Tu sorpresa de cumpleaños"
     >
-      <h1 ref="surpriseHeading" tabindex="-1">
-        ¡Feliz cumpleaños, flaquita!
-      </h1>
+      <header class="surprise-heading">
+        <h1 ref="surpriseHeading" tabindex="-1">
+          ¡Feliz cumpleaños, flaquita!
+        </h1>
+        <p class="cake-subtitle">✦ Con cariño, tu pequeño dino ✦</p>
+      </header>
 
       <BirthdayCake @extinguished="candlesExtinguished = true" />
 
       <div v-show="candlesExtinguished" class="birthday-media-row" :inert="!candlesExtinguished">
+        <div class="bracelet-decoration surprise-bracelet" aria-hidden="true">
+          <img src="/images/pulsera.png" alt="" draggable="false" />
+        </div>
         <ExpandableMedia label="video" v-slot="{ open }">
           <div class="personal-video-section">
             <div v-if="!birthdayVideoReady && !birthdayVideoError" class="media-skeleton media-overlay" role="status" aria-label="Cargando video"></div>
@@ -650,5 +656,4 @@ onBeforeUnmount(() => {
     </Teleport>
   </main>
   <span class="build-version" aria-label="Versión del despliegue" title="Versión generada al compilar (hora de México)">v{{ buildVersion }}</span>
-
 </template>

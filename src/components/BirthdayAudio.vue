@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 
+const audioSource = `/voice/voz-audio.m4a?v=${__BUILD_VERSION__}`
 const audio = ref(null)
 const loading = ref(true)
 const playing = ref(false)
@@ -37,14 +38,13 @@ function seek(event) {
 
 <template>
   <section class="voice-player" aria-label="Un audio para ti">
-    <audio ref="audio" src="/voice/Voz.m4a" preload="auto"
+    <audio ref="audio" :src="audioSource" preload="auto"
       @loadedmetadata="syncTime" @canplay="loading = false" @durationchange="syncTime" @timeupdate="syncTime"
       @play="playing = true" @pause="playing = false" @ended="playing = false"
       @error="loading = false; error = 'No se pudo cargar el audio.'" />
     <span class="voice-star" aria-hidden="true">✦</span>
     <div class="voice-heading">
-      <span class="voice-eyebrow">CON MUCHO AMOR DE MÍ PARA TI</span>
-      <h2>Flaquita hermosa de ojitos bonitos</h2>
+      <h2>Mi flaquita hermosa de ojitos bonitos</h2>
     </div>
     <div v-if="loading && !error" class="media-skeleton audio-skeleton" role="status" aria-label="Cargando audio"></div>
     <div v-show="!loading || error" class="voice-controls">

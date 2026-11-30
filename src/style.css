@@ -882,9 +882,18 @@ progress::-moz-progress-bar {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: clamp(12px, 3vw, 32px);
-  margin-top: 36px;
-  padding-top: 28px;
-  border-top: 1px solid #cba5dc35;
+  margin-top: 28px;
+  padding-top: 0;
+  border-top: 0;
+}
+.surprise-bracelet {
+  position: relative;
+  grid-column: 1 / -1;
+  bottom: auto;
+  left: auto;
+  width: min(75%, 360px);
+  margin-inline: auto;
+  transform: none;
 }
 .personal-video-section { margin: 0; padding: 0; border: 0; }
 .birthday-video { height: var(--media-height, 340px); object-fit: contain; cursor: zoom-in; }
@@ -961,3 +970,31 @@ progress::-moz-progress-bar {
 .personal-video-section { position: relative; border-radius: 16px; }
 @keyframes media-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .media-skeleton { animation: none; } }
+
+
+
+/* Saludo con contraste sobre el jardín. */
+.surprise-heading {
+  position: relative;
+  isolation: isolate;
+  padding: 12px 8px 16px;
+  margin-bottom: 8px;
+  background: transparent;
+  text-shadow: 0 2px 3px #09051cf2, 0 4px 14px #09051ce6;
+}
+.surprise-heading::before {
+  content: '';
+  position: absolute;
+  inset: -14px -12px -18px;
+  z-index: -1;
+  background: radial-gradient(ellipse, #100b2ca6 15%, #100b2c66 50%, transparent 75%);
+  pointer-events: none;
+}
+.surprise-heading h1 { color: #fff3d4; }
+.surprise-heading .cake-subtitle {
+  color: #ffe29b;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(1.2rem, 3vw, 1.65rem);
+  font-style: italic;
+  text-shadow: 0 2px 3px #09051c, 0 3px 10px #09051ce6;
+}

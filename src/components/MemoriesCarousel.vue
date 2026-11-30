@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 
 defineProps({ expanded: Boolean })
 const emit = defineEmits(['expand'])
@@ -24,6 +24,30 @@ const photoStates = ref({})
 
 let swipeStart = null
 let activePointer = null
+let dragStage = null
+let dragFrame = null
+let dragX = 0
+let horizontalDrag = false
+
+function moveSwipe(event) {
+  if (event.pointerId !== activePointer || !swipeStart) return
+  const dx = event.clientX - swipeStart.x
+  const dy = event.clientY - swipeStart.y
+  if (!horizontalDrag) {
+    if (Math.abs(dx) < 6 || Math.abs(dx) <= Math.abs(dy)) return
+    horizontalDrag = true
+    dragStage.classList.add('is-dragging')
+  }
+  dragX = dx * 0.8
+  if (dragFrame === null) {
+    dragFrame = requestAnimationFrame(() => {
+      dragFrame = null
+      dragStage?.style.setProperty('--drag-x', `${dragX}px`)
+    })
+  }
+}
+
+onBeforeUnmount(cancelSwipe)
 
 const slides = computed(() =>
   photos.map((photo, index) => {
@@ -63,11 +87,15 @@ function goTo(index) {
 function startSwipe(event) {
   if (!event.isPrimary || event.button !== 0) return
 
+  if (activePointer !== null) return
   activePointer = event.pointerId
+  dragStage = event.currentTarget
+  horizontalDrag = false
 
   swipeStart = {
     x: event.clientX,
     y: event.clientY,
+    time: performance.now(),
   }
 
   event.currentTarget.setPointerCapture(event.pointerId)
@@ -82,20 +110,33 @@ function finishSwipe(event) {
   const dx = event.clientX - swipeStart.x
   const dy = event.clientY - swipeStart.y
 
+  const elapsed = Math.max(1, performance.now() - swipeStart.time)
+  const threshold = Math.min(35, dragStage.clientWidth * 0.12)
+  const swiped = Math.abs(dx) > Math.abs(dy) &&
+    (Math.abs(dx) >= threshold || (Math.abs(dx) > 10 && Math.abs(dx) / elapsed > 0.35))
   cancelSwipe()
 
   if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
     emit('expand')
     return
   }
-  if (Math.abs(dx) < 35 || Math.abs(dx) <= Math.abs(dy)) return
+  if (!swiped) return
 
   goTo(activeIndex.value + (dx < 0 ? 1 : -1))
 }
 
 function cancelSwipe() {
+  if (dragFrame !== null) cancelAnimationFrame(dragFrame)
+  dragFrame = null
+  const stage = dragStage
+  const pointer = activePointer
   swipeStart = null
   activePointer = null
+  horizontalDrag = false
+  dragStage = null
+  stage?.classList.remove('is-dragging')
+  stage?.style.setProperty('--drag-x', '0px')
+  if (pointer !== null && stage?.hasPointerCapture(pointer)) stage.releasePointerCapture(pointer)
 }
 </script>
 
@@ -114,6 +155,7 @@ function cancelSwipe() {
         tabindex="0"
         aria-label="Fotografías. Desliza o usa las flechas del teclado."
         @pointerdown="startSwipe"
+        @pointermove="moveSwipe"
         @pointerup="finishSwipe"
         @pointercancel="cancelSwipe"
         @lostpointercapture="cancelSwipe"
@@ -271,21 +313,24 @@ function cancelSwipe() {
   opacity: var(--opacity);
 
   transform:
-    translateX(calc(-50% + var(--offset) * var(--card-step)))
-    translateY(-50%)
+    translate3d(calc(-50% + var(--offset) * var(--card-step) + var(--drag-x, 0px)), -50%, 0)
     scale(var(--scale))
     rotateY(var(--angle));
 
   transition:
-    transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 350ms ease,
-    border-color 350ms ease,
-    filter 350ms ease;
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
 }
 
-.memory-slide:not(.is-active) {
-  filter: blur(3px);
+.memory-slide:not(.is-active) img {
+  filter: blur(2px);
 }
+.memory-slide:not(.is-hidden) {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+.memories-stage.is-dragging .memory-slide { transition: none; }
+.memories-stage.is-dragging { cursor: grabbing; }
 
 .memory-slide.is-active {
   filter: none;
