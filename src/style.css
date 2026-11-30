@@ -999,3 +999,19 @@ progress::-moz-progress-bar {
   text-shadow: 0 2px 3px #09051c, 0 3px 10px #09051ce6;
 }
 
+
+.preview-surprise-button {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(38px + env(safe-area-inset-bottom));
+  z-index: 50;
+  padding: 10px 16px;
+  border: 1px solid #ffe08a;
+  border-radius: 999px;
+  background: #291744;
+  color: #fff2d5;
+  box-shadow: 0 4px 18px #09041f60;
+  font: 700 0.875rem 'Nunito', sans-serif;
+  cursor: pointer;
+}
+.preview-surprise-button:focus-visible { outline: 2px solid #ffe08a; outline-offset: 3px; }
