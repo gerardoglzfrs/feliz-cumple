@@ -896,24 +896,6 @@ progress::-moz-progress-bar {
 }
 
 
-.preview-surprise-button {
-  position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
-  z-index: 50;
-  padding: 10px 16px;
-  border: 1px solid #ffe08a;
-  border-radius: 999px;
-  background: #291744;
-  color: #fff2d5;
-  box-shadow: 0 4px 18px #09041f60;
-  font: 700 0.875rem 'Nunito', sans-serif;
-  cursor: pointer;
-}
-.preview-surprise-button:focus-visible {
-  outline: 2px solid #ffe08a;
-  outline-offset: 3px;
-}
 
 
 
@@ -960,9 +942,6 @@ progress::-moz-progress-bar {
   color: #e2d5ef;
   font: 0.65rem/1.3 'Nunito', sans-serif;
   pointer-events: none;
-}
-.preview-surprise-button {
-  bottom: calc(38px + env(safe-area-inset-bottom));
 }
 
 

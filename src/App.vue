@@ -35,19 +35,6 @@ const words = [
   'CUCHURRUMINA',
 ]
 
-async function previewSurprise() {
-  cancelSelection()
-  clearKeyboardSelection()
-  restorePageScroll()
-
-  stage.value = 'surprise'
-
-  await nextTick()
-
-  window.scrollTo({ top: 0, behavior: 'instant' })
-  surpriseHeading.value?.focus({ preventScroll: true })
-}
-
 const directions = [
   [-1, -1], [-1, 0], [-1, 1],
   [0, -1],           [0, 1],
@@ -663,12 +650,5 @@ onBeforeUnmount(() => {
     </Teleport>
   </main>
   <span class="build-version" aria-label="Versión del despliegue" title="Versión generada al compilar (hora de México)">v{{ buildVersion }}</span>
-  <button
-  v-if="stage === 'playing'"
-  type="button"
-  class="preview-surprise-button"
-  @click="previewSurprise"
->
-  Entrar a la sorpresa
-</button>
+
 </template>
