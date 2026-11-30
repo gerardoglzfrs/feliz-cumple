@@ -1,7 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
+const emit = defineEmits(['extinguished'])
 const extinguished = ref(false)
+const celebrating = ref(false)
+const celebrationStyle = ref({})
+let celebrationTimeout = null
 const microphoneState = ref('idle')
 const microphoneMessage = ref('')
 const volume = ref(0)
@@ -50,6 +54,18 @@ const confetti = Array.from({ length: 150 }, (_, index) => ({
   },
 }))
 
+const heartBalloons = Array.from({ length: 16 }, (_, index) => ({
+  id: index,
+  style: {
+    '--left': `${4 + Math.random() * 92}%`,
+    '--size': `${42 + Math.random() * 36}px`,
+    '--drift': `${(Math.random() - 0.5) * 16}vw`,
+    '--delay': `${Math.random() * 3}s`,
+    '--duration': `${7 + Math.random() * 3}s`,
+    '--balloon-color': ['#f47caa', '#d292e5', '#ee537e', '#c194ee'][index % 4],
+  },
+}))
+
 function releaseMicrophone() {
   requestVersion++
 
@@ -81,11 +97,23 @@ function releaseMicrophone() {
 function extinguishCandles() {
   if (extinguished.value) return
 
+  // Fija la geometría una vez: la barra del navegador cambia al hacer scroll.
+  const height = window.innerHeight
+  celebrationStyle.value = {
+    '--celebration-width': `${window.innerWidth}px`,
+    '--celebration-height': `${height}px`,
+    '--balloon-midpoint': `${-height / 2 - 100}px`,
+    '--balloon-end': `${-height - 320}px`,
+    '--confetti-end': `${height + 40}px`,
+  }
+  celebrating.value = true
+  celebrationTimeout = setTimeout(() => { celebrating.value = false }, 13500)
   extinguished.value = true
+  emit('extinguished')
   releaseMicrophone()
 
   microphoneState.value = 'done'
-  microphoneMessage.value = 'Tu deseo está guardado'
+  microphoneMessage.value = 'Que tus deseos se cumplan, mor'
 }
 
 function stopListening() {
@@ -261,6 +289,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(celebrationTimeout)
   releaseMicrophone()
   document.removeEventListener('visibilitychange', handleVisibility)
 })
@@ -282,6 +311,19 @@ onBeforeUnmount(() => {
         "
       >
         <defs>
+          <radialGradient :id="`${id}-pearl`" cx="32%" cy="25%" r="75%">
+            <stop offset="0" stop-color="#fffef5" />
+            <stop offset="0.5" stop-color="#ffe6ee" />
+            <stop offset="1" stop-color="#d88eac" />
+          </radialGradient>
+          <linearGradient :id="`${id}-gold`" x1="0" y1="0" x2="1" y2="1">
+            <stop stop-color="#b67b31" /><stop offset="0.35" stop-color="#fff0b7" />
+            <stop offset="0.65" stop-color="#e9bd67" /><stop offset="1" stop-color="#af7130" />
+          </linearGradient>
+          <g :id="`${id}-rosette`">
+            <path d="M0-8C5-10 9-5 8-1C12 3 6 9 2 8C-2 12-9 7-8 2C-12-2-6-9 0-8Z" :fill="`url(#${id}-pearl)`" stroke="#e9b3c9" stroke-width="0.6" />
+            <path d="M-4 2C-7-4 3-7 5-1C7 4-1 7-2 2C-3-1 2-2 2 1" fill="none" stroke="#d992b0" stroke-width="1.1" stroke-linecap="round" />
+          </g>
           <linearGradient
             :id="`${id}-pink-body`"
             x1="0"
@@ -359,6 +401,8 @@ onBeforeUnmount(() => {
         />
 
         <ellipse cx="240" cy="340" rx="177" ry="13" fill="#fff2fa" />
+
+        <ellipse cx="240" cy="345" rx="188" ry="17" fill="none" :stroke="`url(#${id}-gold)`" stroke-width="2" />
 
         <!-- Piso inferior -->
         <path
@@ -447,6 +491,17 @@ onBeforeUnmount(() => {
           />
         </g>
 
+        <!-- Festones de crema y detalles dorados del piso inferior -->
+        <path d="M90 302Q115 334 140 312Q165 346 190 322Q215 353 240 325Q265 353 290 322Q315 346 340 312Q365 334 390 302" fill="none" stroke="#b8427440" stroke-width="5" />
+        <path d="M90 300Q115 332 140 310Q165 344 190 320Q215 351 240 323Q265 351 290 320Q315 344 340 310Q365 332 390 300" fill="none" stroke="#ffe2ed" stroke-width="2.5" />
+        <g v-for="n in 25" :key="`base-pearl-${n}`">
+          <circle :cx="84 + (n - 1) * 13" :cy="320 + 25 * Math.sin((n - 1) / 24 * Math.PI)" r="4.4" :fill="`url(#${id}-pearl)`" />
+        </g>
+        <g v-for="(x, i) in [116, 165, 214, 265, 314, 363]" :key="`heart-${i}`" :transform="`translate(${x} ${i === 0 || i === 5 ? 305 : 315}) scale(.55)`">
+          <path d="M0 5C-20-7-10-20 0-11C10-20 20-7 0 5Z" :fill="`url(#${id}-gold)`" />
+        </g>
+        <use v-for="n in 13" :key="`lower-rosette-${n}`" :href="`#${id}-rosette`" :transform="`translate(${92 + (n - 1) * 24.6} ${258 + 28 * Math.sin((n - 1) / 12 * Math.PI)}) scale(.8)`" />
+
         <!-- Sombra entre pisos -->
         <ellipse
           cx="240"
@@ -532,6 +587,18 @@ onBeforeUnmount(() => {
             d="M207 177l5-3 M292 165l3 5"
             stroke="#bd96e4"
           />
+        </g>
+
+        <!-- Borde de crema, perlas y corazones del piso superior -->
+        <g v-for="n in 17" :key="`top-pearl-${n}`">
+          <circle :cx="143 + (n - 1) * 12.1" :cy="233 + 21 * Math.sin((n - 1) / 16 * Math.PI)" r="3.7" :fill="`url(#${id}-pearl)`" />
+        </g>
+        <path d="M150 216Q171 244 194 225Q216 254 240 231Q264 254 286 225Q309 244 330 216" fill="none" stroke="#ffe7ee" stroke-width="2" />
+        <use v-for="n in 9" :key="`top-rosette-${n}`" :href="`#${id}-rosette`" :transform="`translate(${146 + (n - 1) * 23.5} ${179 + 19 * Math.sin((n - 1) / 8 * Math.PI)}) scale(.65)`" />
+        <g :fill="`url(#${id}-gold)`">
+          <path d="m159 225 1-3 1 3 3 1-3 1-1 3-1-3-3-1Z" />
+          <path d="m319 225 1-3 1 3 3 1-3 1-1 3-1-3-3-1Z" />
+          <path d="M240 247C229 240 234 233 240 238C246 233 251 240 240 247Z" />
         </g>
 
         <!-- Sombras de las velitas -->
@@ -664,8 +731,9 @@ onBeforeUnmount(() => {
 
       <Teleport to="body">
       <div
-        v-if="extinguished"
+        v-if="celebrating"
         class="cake-confetti"
+        :style="celebrationStyle"
         aria-hidden="true"
       >
         <span
@@ -674,12 +742,22 @@ onBeforeUnmount(() => {
           :style="piece.style"
         ></span>
       </div>
+      <div v-if="celebrating" :style="celebrationStyle" class="heart-balloons" aria-hidden="true">
+        <span v-for="balloon in heartBalloons" :key="balloon.id" class="heart-balloon" :style="balloon.style">
+          <svg viewBox="0 0 80 140" focusable="false">
+            <path d="M40 72C32 67 2 45 2 25C2 4 28-2 40 17C52-2 78 4 78 25C78 45 48 67 40 72Z" fill="var(--balloon-color)" />
+            <path d="M14 25C14 15 25 12 30 17" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="5" stroke-linecap="round" />
+            <path d="m40 71-4 7h8Z" fill="var(--balloon-color)" />
+            <path d="M40 78C28 97 52 111 38 138" fill="none" stroke="#fff2d5" stroke-opacity="0.55" stroke-width="1" />
+          </svg>
+        </span>
+      </div>
       </Teleport>
     </div>
 
     <template v-if="!extinguished">
       <p class="wish-instruction">
-        Cierra los ojos, pide un deseo y sopla las velitas
+        Cierra los ojitos, pide un deseo y sopla las velitas (Pero con fuerza mor jajaja)
       </p>
 
       <button
@@ -733,8 +811,7 @@ onBeforeUnmount(() => {
 
     <div v-else class="wish-complete" role="status">
       <span aria-hidden="true">✦</span>
-      <h2>Tu deseo está guardado</h2>
-      <p>Que este nuevo año te regale momentos tan bonitos como tú.</p>
+      <h2>Que tus deseos se cumplan werca fastidosa, ai lov iu</h2>
     </div>
   </section>
 </template>
@@ -779,10 +856,10 @@ onBeforeUnmount(() => {
 
 .wish-instruction {
   max-width: 500px;
-  margin: 0 auto 18px;
+  margin: 0 auto 14px;
   color: #fff2d5;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: clamp(1.3rem, 3vw, 1.7rem);
+  font-size: clamp(1.05rem, 2.4vw, 1.35rem);
   line-height: 1.35;
 }
 
@@ -791,14 +868,14 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  width: min(100%, 360px);
-  min-height: 52px;
-  padding: 12px 18px;
+  width: min(100%, 290px);
+  min-height: 44px;
+  padding: 10px 16px;
   border: 1px solid #ffe9a3;
   border-radius: 999px;
   background: linear-gradient(135deg, #f5cf77, #e7ac43);
   color: #28123c;
-  font: 800 1rem 'Nunito', sans-serif;
+  font: 800 0.9rem 'Nunito', sans-serif;
   cursor: pointer;
   box-shadow: 0 5px 22px #efbc4c20;
 }
@@ -810,8 +887,8 @@ onBeforeUnmount(() => {
 
 .microphone-button svg {
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -825,7 +902,7 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: transparent;
   color: #f3e6f6;
-  font: 600 0.95rem 'Nunito', sans-serif;
+  font: 600 0.85rem 'Nunito', sans-serif;
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
@@ -910,7 +987,11 @@ onBeforeUnmount(() => {
 .cake-confetti {
   position: fixed;
   z-index: 2000;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: var(--celebration-width);
+  height: var(--celebration-height);
+  contain: strict;
   overflow: hidden;
   pointer-events: none;
 }
@@ -977,7 +1058,7 @@ onBeforeUnmount(() => {
   100% {
     opacity: 0;
     transform:
-      translate(var(--dx), calc(100svh + 40px))
+      translate3d(var(--dx), var(--confetti-end), 0)
       rotate(var(--rotation));
   }
 }
@@ -1000,7 +1081,7 @@ onBeforeUnmount(() => {
   }
 
   .microphone-button {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
   }
 }
 
@@ -1020,4 +1101,26 @@ onBeforeUnmount(() => {
     transition: none;
   }
 }
+</style>
+<style scoped>
+.heart-balloons { position: fixed; top: 0; left: 0; width: var(--celebration-width); height: var(--celebration-height); contain: strict; overflow: hidden; pointer-events: none; z-index: 1999; }
+.heart-balloon {
+  position: absolute;
+  bottom: -160px;
+  left: var(--left);
+  width: var(--size);
+  opacity: 0;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: heart-rise var(--duration) linear var(--delay) both;
+}
+.heart-balloon svg { display: block; width: 100%; height: auto; }
+@keyframes heart-rise {
+  0% { opacity: 0; transform: translate3d(-50%, 0, 0) rotate(-8deg); }
+  8% { opacity: 0.9; }
+  50% { transform: translate3d(calc(-50% + var(--drift) * 0.5), var(--balloon-midpoint), 0) rotate(7deg); }
+  90% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(calc(-50% + var(--drift)), var(--balloon-end), 0) rotate(-5deg); }
+}
+@media (prefers-reduced-motion: reduce) { .heart-balloons { display: none; } }
 </style>

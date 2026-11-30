@@ -22,6 +22,9 @@ const SIZE = 14
 const CHARACTER_VIDEO = '/video/video1.mp4'
 
 const BIRTHDAY_VIDEO = '/video/felicitacion.mp4'
+const candlesExtinguished = ref(false)
+const birthdayVideoReady = ref(false)
+const birthdayVideoError = ref(false)
 
 const words = [
   'FLAQUITA',
@@ -125,6 +128,41 @@ const surpriseHeading = ref(null)
 const arrivalStyle = ref({})
 const characterWidth = ref(0)
 const characterFailed = ref(false)
+const characterGroundOffset = ref(0)
+let characterFeet = null
+let groundFrame = null
+
+function alignCharacterToGarden() {
+  if (!characterFeet || window.innerWidth > 900 || !experienceElement.value) return
+  const canvas = experienceElement.value.querySelector('.chroma-output')
+  const page = experienceElement.value.closest('.birthday-page')
+  if (!canvas || !page) return
+  const frame = canvas.getBoundingClientRect()
+  const garden = page.getBoundingClientRect()
+  // La capa del jardín se dibuja a 100% de ancho y anclada abajo.
+  const scale = garden.width / 941
+  const imageHeight = Math.min(frame.height, frame.width / characterFeet.ratio)
+  const imageWidth = imageHeight * characterFeet.ratio
+  const footX = frame.left + (frame.width - imageWidth) / 2 + imageWidth * characterFeet.x
+  const footY = frame.bottom - imageHeight * (1 - characterFeet.y)
+  const gardenX = (footX - garden.left) / scale
+  // Línea superior de la barda en jardin2.png: (456, 1348) a (941, 1264).
+  const wallY = 1348 - (gardenX - 456) * 84 / 485
+  const groundY = garden.bottom - (1672 - wallY) * scale
+  const offset = characterGroundOffset.value + groundY - footY
+  if (Math.abs(offset - characterGroundOffset.value) > 0.5) characterGroundOffset.value = offset
+}
+
+function scheduleGroundAlignment() {
+  cancelAnimationFrame(groundFrame)
+  groundFrame = requestAnimationFrame(alignCharacterToGarden)
+}
+
+async function characterReady(feet) {
+  characterFeet = feet
+  await nextTick()
+  scheduleGroundAlignment()
+}
 
 let startIndex = null
 let pointerId = null
@@ -287,6 +325,7 @@ function selectWithKeyboard(index, event) {
 function updateCharacterSize() {
   if (window.innerWidth <= 900) {
     characterWidth.value = 100
+    scheduleGroundAlignment()
     return
   }
 
@@ -376,6 +415,7 @@ onMounted(() => {
 
   if (experienceElement.value) {
     resizeObserver.observe(experienceElement.value)
+    resizeObserver.observe(experienceElement.value.closest('.birthday-page'))
   }
 })
 
@@ -384,6 +424,7 @@ onBeforeUnmount(() => {
   restorePageScroll()
 
   resizeObserver?.disconnect()
+  cancelAnimationFrame(groundFrame)
   window.removeEventListener('resize', updateCharacterSize)
 })
 </script>
@@ -514,13 +555,14 @@ onBeforeUnmount(() => {
           <div
             v-show="characterVisible"
             class="coraline-companion"
-            :style="{ '--character-width': `${characterWidth}px` }"
+            :style="{ '--character-width': `${characterWidth}px`, '--ground-offset': `${characterGroundOffset}px` }"
             aria-hidden="true"
           >
             <CoralineCompanion
               :src="CHARACTER_VIDEO"
               :active="characterVisible"
               @error="characterFailed = true"
+              @ready="characterReady"
             />
           </div>
         </div>
@@ -544,18 +586,22 @@ onBeforeUnmount(() => {
         ¡Feliz cumpleaños, flaquita!
       </h1>
 
-      <BirthdayCake />
+      <BirthdayCake @extinguished="candlesExtinguished = true" />
 
-      <div class="birthday-media-row">
+      <div v-show="candlesExtinguished" class="birthday-media-row" :inert="!candlesExtinguished">
         <ExpandableMedia label="video" v-slot="{ open }">
           <div class="personal-video-section">
+            <div v-if="!birthdayVideoReady && !birthdayVideoError" class="media-skeleton media-overlay" role="status" aria-label="Cargando video"></div>
+            <p v-if="birthdayVideoError" class="media-error media-overlay">No se pudo cargar el video.</p>
             <video
               class="birthday-video"
               :src="BIRTHDAY_VIDEO"
               controls
               playsinline
-              preload="metadata"
+              preload="auto"
               @click="open"
+              @loadeddata="birthdayVideoReady = true"
+              @error="birthdayVideoError = true"
             />
           </div>
         </ExpandableMedia>

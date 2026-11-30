@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 
 const audio = ref(null)
+const loading = ref(true)
 const playing = ref(false)
 const current = ref(0)
 const duration = ref(0)
@@ -36,25 +37,26 @@ function seek(event) {
 
 <template>
   <section class="voice-player" aria-label="Un audio para ti">
-    <audio ref="audio" src="/voice/Voz.mp4" preload="metadata"
-      @loadedmetadata="syncTime" @durationchange="syncTime" @timeupdate="syncTime"
+    <audio ref="audio" src="/voice/Voz.m4a" preload="auto"
+      @loadedmetadata="syncTime" @canplay="loading = false" @durationchange="syncTime" @timeupdate="syncTime"
       @play="playing = true" @pause="playing = false" @ended="playing = false"
-      @error="error = 'No se pudo cargar el audio.'" />
+      @error="loading = false; error = 'No se pudo cargar el audio.'" />
     <span class="voice-star" aria-hidden="true">✦</span>
     <div class="voice-heading">
-      <span class="voice-eyebrow">CON CARIÑO, PARA MI</span>
+      <span class="voice-eyebrow">CON MUCHO AMOR DE MÍ PARA TI</span>
       <h2>Flaquita hermosa de ojitos bonitos</h2>
     </div>
-    <div class="voice-controls">
-      <button type="button" class="voice-play" :aria-label="playing ? 'Pausar audio' : 'Reproducir audio'" @click="toggle">
+    <div v-if="loading && !error" class="media-skeleton audio-skeleton" role="status" aria-label="Cargando audio"></div>
+    <div v-show="!loading || error" class="voice-controls">
+      <button type="button" class="voice-play" :disabled="loading" :aria-label="playing ? 'Pausar audio' : 'Reproducir audio'" @click="toggle">
         <svg v-if="playing" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
         <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path class="play-triangle" d="m9 5 11 7-11 7Z" /></svg>
       </button>
       <div class="voice-track">
         <input type="range" min="0" :max="duration || 0" step="0.1" :value="current"
           :disabled="!duration" :style="{ '--progress': `${progress}%` }"
-          aria-label="Posición del audio" :aria-valuetext="`${formatTime(current)} de ${formatTime(duration)}`" @input="seek" />
-        <div class="voice-times"><span>{{ formatTime(current) }}</span><span>{{ formatTime(duration) }}</span></div>
+          aria-label="Posición del audio" :aria-valuetext="`${formatTime(current)} de ${formatTime(Math.round(duration))}`" @input="seek" />
+        <div class="voice-times"><span>{{ formatTime(current) }}</span><span>{{ formatTime(Math.round(duration)) }}</span></div>
       </div>
     </div>
     <p v-if="error" class="voice-error" role="status">{{ error }}</p>
@@ -62,6 +64,8 @@ function seek(event) {
 </template>
 
 <style scoped>
+.audio-skeleton { height: 62px; border-radius: 999px; }
+.voice-play:disabled { opacity: 0.5; cursor: default; }
 .voice-player {
   grid-column: 1 / -1;
   width: min(100%, 620px);

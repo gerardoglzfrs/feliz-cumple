@@ -12,10 +12,12 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['error'])
+const emit = defineEmits(['error', 'ready'])
 
 const video = ref(null)
 const canvas = ref(null)
+const ready = ref(false)
+const failed = ref(false)
 
 let context = null
 let animationFrame = null
@@ -164,10 +166,28 @@ function handleLoaded() {
     return
   }
 
+  ready.value = true
+  // Encuentra los pies en el fotograma ya sin fondo verde.
+  const { width, height } = canvas.value
+  const pixels = context.getImageData(0, 0, width, height).data
+  let footRow = height - 1
+  let footColumn = width / 2
+  for (; footRow >= height / 2; footRow--) {
+    const columns = []
+    for (let x = 0; x < width; x++) {
+      if (pixels[(footRow * width + x) * 4 + 3] > 200) columns.push(x)
+    }
+    if (columns.length >= 4) {
+      footColumn = (columns[0] + columns[columns.length - 1]) / 2
+      break
+    }
+  }
+  emit('ready', { x: footColumn / width, y: (footRow + 1) / height, ratio: width / height })
   syncPlayback()
 }
 
 function handleError() {
+  failed.value = true
   stopRendering()
   video.value?.pause()
   emit('error')
@@ -198,6 +218,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="chroma-character">
+    <div v-if="!ready && !failed" class="media-skeleton character-skeleton" role="status" aria-label="Cargando Coraline"></div>
     <video
       ref="video"
       class="chroma-source"
@@ -221,6 +242,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.character-skeleton { width: 100%; height: 100%; min-height: 160px; border-radius: 24px; }
 .chroma-character {
   width: 100%;
   pointer-events: none;

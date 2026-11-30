@@ -4,13 +4,23 @@ import { computed, ref } from 'vue'
 defineProps({ expanded: Boolean })
 const emit = defineEmits(['expand'])
 
-const photos = Array.from({ length: 12 }, (_, index) => ({
-  src: `/images/likes/foto${index + 1}.jpeg`,
+const photoFiles = [
+  'foto2.jpeg',
+  'foto01.jpg',
+  'foto1.jpeg',
+  'foto12.jpg',
+  ...Array.from({ length: 10 }, (_, index) => `foto${index + 3}.jpeg`),
+  ...Array.from({ length: 5 }, (_, index) => `foto${index + 13}.jpg`),
+]
+
+const photos = photoFiles.map((file, index) => ({
+  src: `/images/likes/${file}`,
   alt: `Nuestro recuerdo ${index + 1}`,
 }))
 
 const activeIndex = ref(0)
 const photoRatios = ref({})
+const photoStates = ref({})
 
 let swipeStart = null
 let activePointer = null
@@ -126,11 +136,14 @@ function cancelSwipe() {
           aria-roledescription="diapositiva"
           :aria-label="`${slide.index + 1} de ${photos.length}`"
         >
+          <div v-if="!photoStates[slide.index]" class="media-skeleton media-overlay" role="status" aria-label="Cargando foto"></div>
+          <p v-if="photoStates[slide.index] === 'error'" class="media-error media-overlay">No se pudo cargar la foto.</p>
           <img
             :src="slide.src"
-            @load="photoRatios[slide.index] = $event.target.naturalWidth / $event.target.naturalHeight"
+            @load="photoRatios[slide.index] = $event.target.naturalWidth / $event.target.naturalHeight; photoStates[slide.index] = 'ready'"
+            @error="photoStates[slide.index] = 'error'"
             :alt="slide.alt"
-            :loading="slide.visible ? 'eager' : 'lazy'"
+            loading="eager"
             decoding="async"
             draggable="false"
           />

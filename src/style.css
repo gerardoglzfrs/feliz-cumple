@@ -663,7 +663,9 @@ progress::-moz-progress-bar {
       max(68px, env(safe-area-inset-bottom));
     background-image:
       linear-gradient(#100b2c10, #100b2c30),
+      url('/images/jardin2.png'),
       url('/images/jardin2.png');
+    background-size: 100% 100%, 100% auto, cover;
     background-position: center bottom;
   }
 
@@ -800,7 +802,7 @@ progress::-moz-progress-bar {
     height: 100%;
     object-fit: contain;
     object-position: center bottom;
-    transform: scale(1.15);
+    transform: translateY(var(--ground-offset, 0px)) scale(1.15);
     transform-origin: right bottom;
   }
 
@@ -924,13 +926,26 @@ progress::-moz-progress-bar {
 .birthday-page.is-surprise::before {
   content: '';
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  transform: translateZ(0);
+  will-change: transform;
+  backface-visibility: hidden;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(#100b2c10, #100b2c30), var(--surprise-background) center / cover no-repeat;
 }
 @media (max-width: 900px) {
   .birthday-page.is-surprise { --surprise-background: url('/images/jardin2.png'); }
+  .birthday-page.is-surprise::before {
+    background-image: linear-gradient(#100b2c10, #100b2c30), var(--surprise-background);
+    background-size: 100% 100%, cover;
+    background-position: center, center bottom;
+    background-repeat: no-repeat;
+  }
 }
 
 
@@ -949,3 +964,21 @@ progress::-moz-progress-bar {
 .preview-surprise-button {
   bottom: calc(38px + env(safe-area-inset-bottom));
 }
+
+
+.media-skeleton {
+  background: linear-gradient(100deg, #50336755 20%, #c8a4d54d 45%, #50336755 70%);
+  background-size: 220% 100%;
+  animation: media-shimmer 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.media-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: inherit;
+}
+.media-error { display: grid; place-items: center; padding: 12px; background: #1b103d; color: #e7dcef; font-size: 0.85rem; }
+.personal-video-section { position: relative; border-radius: 16px; }
+@keyframes media-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .media-skeleton { animation: none; } }
